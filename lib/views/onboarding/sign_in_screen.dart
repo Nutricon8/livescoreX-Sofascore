@@ -1,8 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:livescorex/utils/auth_service.dart';
-import 'package:livescorex/utils/colors.dart';
-import 'package:livescorex/widgets/custom_filled_button.dart';
+import 'package:scorebuzz/utils/auth_service.dart';
+import 'package:scorebuzz/utils/colors.dart';
+import 'package:scorebuzz/widgets/custom_filled_button.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -165,11 +165,10 @@ class SignInScreenState extends State<SignInScreen> {
                           style: Theme.of(
                             context,
                           ).textTheme.bodyMedium?.copyWith(color: greenColor),
-                          recognizer:
-                              TapGestureRecognizer()
-                                ..onTap = () {
-                                  Navigator.pushNamed(context, "/register");
-                                },
+                          recognizer: TapGestureRecognizer()
+                            ..onTap = () {
+                              Navigator.pushNamed(context, "/register");
+                            },
                         ),
                       ],
                     ),

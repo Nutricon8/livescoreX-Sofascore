@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:awesome_notifications/awesome_notifications.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
-import 'package:livescorex/utils/favorite_leagues.dart';
-import 'package:livescorex/utils/favorite_matches.dart';
-import 'package:livescorex/utils/favorite_teams.dart';
-import 'package:livescorex/utils/models/league.dart';
-import 'package:livescorex/utils/models/match.dart';
+import 'package:scorebuzz/utils/favorite_leagues.dart';
+import 'package:scorebuzz/utils/favorite_matches.dart';
+import 'package:scorebuzz/utils/favorite_teams.dart';
+import 'package:scorebuzz/utils/models/league.dart';
+import 'package:scorebuzz/utils/models/match.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'converters/match_converter.dart';
 import 'models/team.dart';
@@ -21,8 +21,9 @@ Future<void> checkMatchUpdates(List<Match> liveMatches) async {
 
   SharedPreferences prefs = await SharedPreferences.getInstance();
   String? previousJson = prefs.getString('previous_matches');
-  List<Match> previousMatches =
-      previousJson != null ? MatchConverter.decode(previousJson) : [];
+  List<Match> previousMatches = previousJson != null
+      ? MatchConverter.decode(previousJson)
+      : [];
 
   for (var match in liveMatches) {
     bool isFavorite =
@@ -51,7 +52,8 @@ Future<void> checkMatchUpdates(List<Match> liveMatches) async {
         );
       }
 
-      if (match.short == "HT" && previousMatch.short != "HT") {
+      if (match.status == "inprogress" &&
+          previousMatch.statusDescription == "Halftime") {
         _sendGoalNotification(
           "Half Time!",
           "${match.home.name} ${match.homeScore}  🆚 ${match.awayScore} ${match.away.name}",
@@ -59,8 +61,9 @@ Future<void> checkMatchUpdates(List<Match> liveMatches) async {
         );
       }
 
-      if (match.short == "2H" &&
-          (previousMatch.short == "HT" || previousMatch.short != "2H")) {
+      if ((match.status == "inprogress" &&
+              match.statusDescription == "2Half") &&
+          previousMatch.statusDescription == "Haltime") {
         _sendGoalNotification(
           "Second Half Started!",
           "${match.home.name} 🆚 ${match.away.name}",
@@ -68,12 +71,9 @@ Future<void> checkMatchUpdates(List<Match> liveMatches) async {
         );
       }
 
-      if ((match.short == "FT" || match.short == "AET") &&
-          (previousMatch.short != "FT" || previousMatch.short != "AET")) {
-        String message =
-            match.short == "AET"
-                ? "Match Finished After Extra Time!"
-                : "Match Finished!";
+      if ((match.status == "finished") &&
+          (previousMatch.status == "inprogress")) {
+        String message = "Match Finished!";
         _sendGoalNotification(
           message,
           "${match.home.name} ${match.homeScore}  🆚 ${match.awayScore} ${match.away.name}",
@@ -81,7 +81,7 @@ Future<void> checkMatchUpdates(List<Match> liveMatches) async {
         );
       }
 
-      if (match.short == "LIVE" && match.elapsed! <= 1) {
+      if (match.status == "inprogress" && match.elapsed! <= 1) {
         _sendGoalNotification(
           "Match started ${match.elapsed!.abs()} minutes ago",
           "${match.home.name} 🆚 ${match.away.name}",
@@ -95,8 +95,7 @@ Future<void> checkMatchUpdates(List<Match> liveMatches) async {
   List<Match> updatedMatches = [];
 
   for (var match in favoriteMatches) {
-    if (["FT", "CANC", "WO", "PEN", "AWD", "AET"].contains(match.short) ||
-        compareUtcToLocal(match.date)) {
+    if (match.status == "finished" || compareUtcToLocal(match.date)) {
       await deleteMatch(match.id);
     } else {
       updatedMatches.add(match);
@@ -157,7 +156,8 @@ Future<void> _sendGoalNotification(
     'awayScore': match.awayScore,
     'date': match.date,
     'elapsed': match.elapsed,
-    'short': match.short,
+    'status': match.status,
+    'statusDescription': match.statusDescription,
     'halftimeScore': match.halftimeScore,
     'extra': match.extra,
   };
@@ -172,8 +172,9 @@ Future<void> _sendGoalNotification(
       title: title,
       body: body,
       notificationLayout: NotificationLayout.Default,
-      largeIcon:
-          match.league.image.startsWith("http") ? match.league.image : null,
+      largeIcon: match.league.image.startsWith("http")
+          ? match.league.image
+          : null,
       payload: {'match': matchJson},
     ),
     actionButtons: [

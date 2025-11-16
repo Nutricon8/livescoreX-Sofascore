@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/utils/colors.dart';
-import 'package:livescorex/utils/favorite_leagues.dart';
-import 'package:livescorex/utils/favorite_teams.dart';
-import 'package:livescorex/utils/format_date_time.dart';
-import 'package:livescorex/utils/models/league.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/utils/models/team.dart';
-import 'package:livescorex/widgets/custom_image.dart';
+import 'package:scorebuzz/utils/colors.dart';
+import 'package:scorebuzz/utils/favorite_leagues.dart';
+import 'package:scorebuzz/utils/favorite_teams.dart';
+import 'package:scorebuzz/utils/format_date_time.dart';
+import 'package:scorebuzz/utils/models/league.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/utils/models/team.dart';
+import 'package:scorebuzz/widgets/custom_image.dart';
 
 class CustomAppBar extends StatefulWidget implements PreferredSizeWidget {
   final Match match;
@@ -100,7 +100,7 @@ class _CustomAppBarState extends State<CustomAppBar> {
           ),
           const SizedBox(height: 4),
           Text(
-            formatFullDateTime(widget.match.date),
+            formatMatchDateWithOrdinal(widget.match.date),
             style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w400),
           ),
         ],
@@ -159,95 +159,95 @@ class _CustomAppBarState extends State<CustomAppBar> {
   Widget _buildTeam(Team team, bool isFavorite, bool isHome) {
     return isHome
         ? Row(
-          children: [
-            GestureDetector(
-              onTap: () => _toggleFavorite(team, isHome),
-              child: Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: white6Percent,
-                  borderRadius: BorderRadius.circular(50),
-                ),
-                child: Icon(
-                  Icons.star_rounded,
-                  color: isFavorite ? yellowColor : Colors.grey,
-                  size: 16,
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                CustomImage(imageString: team.image, height: 40, width: 40),
-                const SizedBox(height: 4),
-                SizedBox(
-                  width: 80, // Set your preferred width here
-                  child: Text(
-                    team.name,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis, // Adds '...'
-                    softWrap: false,
-                    textAlign: TextAlign.center,
+            children: [
+              GestureDetector(
+                onTap: () => _toggleFavorite(team, isHome),
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: white6Percent,
+                    borderRadius: BorderRadius.circular(50),
+                  ),
+                  child: Icon(
+                    Icons.star_rounded,
+                    color: isFavorite ? yellowColor : Colors.grey,
+                    size: 16,
                   ),
                 ),
-              ],
-            ),
-          ],
-        )
+              ),
+              const SizedBox(width: 4),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  CustomImage(imageString: team.image, height: 40, width: 40),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    width: 80, // Set your preferred width here
+                    child: Text(
+                      team.name,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis, // Adds '...'
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          )
         : Row(
-          children: [
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                CustomImage(imageString: team.image, height: 40, width: 40),
-                const SizedBox(height: 4),
-                SizedBox(
-                  width: 80, // Set your preferred width here
-                  child: Text(
-                    team.name,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+            children: [
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  CustomImage(imageString: team.image, height: 40, width: 40),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    width: 80, // Set your preferred width here
+                    child: Text(
+                      team.name,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis, // Adds '...'
+                      softWrap: false,
+                      textAlign: TextAlign.center,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis, // Adds '...'
-                    softWrap: false,
-                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+
+              const SizedBox(width: 4),
+              GestureDetector(
+                onTap: () => _toggleFavorite(team, isHome),
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: white6Percent,
+                    borderRadius: BorderRadius.circular(50),
+                  ),
+                  child: Icon(
+                    Icons.star_rounded,
+                    color: isFavorite ? yellowColor : Colors.grey,
+                    size: 16,
                   ),
                 ),
-              ],
-            ),
-
-            const SizedBox(width: 4),
-            GestureDetector(
-              onTap: () => _toggleFavorite(team, isHome),
-              child: Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: white6Percent,
-                  borderRadius: BorderRadius.circular(50),
-                ),
-                child: Icon(
-                  Icons.star_rounded,
-                  color: isFavorite ? yellowColor : Colors.grey,
-                  size: 16,
-                ),
               ),
-            ),
-          ],
-        );
+            ],
+          );
   }
 }

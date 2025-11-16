@@ -1,5 +1,5 @@
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:livescorex/utils/constants.dart';
+import 'package:scorebuzz/utils/constants.dart';
 
 class InterstitialAdHelper {
   InterstitialAd? _interstitialAd;

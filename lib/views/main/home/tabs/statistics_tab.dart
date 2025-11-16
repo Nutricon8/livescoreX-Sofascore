@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/utils/api_service.dart';
-import 'package:livescorex/utils/models/match_statistics.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/widgets/custom_image.dart';
+import 'package:scorebuzz/utils/api_service.dart';
+import 'package:scorebuzz/utils/models/match_statistics.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/widgets/custom_image.dart';
 
 class StatisticsTab extends StatefulWidget {
   final Match match; // Accept fixture ID

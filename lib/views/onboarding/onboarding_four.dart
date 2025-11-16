@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/utils/api_service.dart';
-import 'package:livescorex/utils/colors.dart';
-import 'package:livescorex/utils/favorite_leagues.dart';
-import 'package:livescorex/utils/favorite_teams.dart';
-import 'package:livescorex/utils/models/league.dart';
-import 'package:livescorex/utils/models/team.dart';
-import 'package:livescorex/widgets/custom_filled_button.dart';
-import 'package:livescorex/widgets/custom_image.dart';
+import 'package:scorebuzz/utils/api_service.dart';
+import 'package:scorebuzz/utils/colors.dart';
+import 'package:scorebuzz/utils/favorite_leagues.dart';
+import 'package:scorebuzz/utils/favorite_teams.dart';
+import 'package:scorebuzz/utils/models/league.dart';
+import 'package:scorebuzz/utils/models/team.dart';
+import 'package:scorebuzz/widgets/custom_filled_button.dart';
+import 'package:scorebuzz/widgets/custom_image.dart';
 
 class OnboardingFour extends StatefulWidget {
   const OnboardingFour({super.key});
@@ -76,10 +76,9 @@ class OnboardingFourState extends State<OnboardingFour> {
       }
     });
 
-    List<Team> teams =
-        favoriteTeamIds
-            .map((id) => _teams.firstWhere((t) => t.id == id))
-            .toList();
+    List<Team> teams = favoriteTeamIds
+        .map((id) => _teams.firstWhere((t) => t.id == id))
+        .toList();
     await saveTeams(teams);
   }
 
@@ -93,10 +92,9 @@ class OnboardingFourState extends State<OnboardingFour> {
     });
 
     final leaguesList = await _leaguesFuture; // ✅ Await the future
-    List<League> leagues =
-        favoriteLeagueIds
-            .map((id) => leaguesList.firstWhere((l) => l.id == id))
-            .toList();
+    List<League> leagues = favoriteLeagueIds
+        .map((id) => leaguesList.firstWhere((l) => l.id == id))
+        .toList();
 
     await saveLeagues(leagues);
   }
@@ -163,8 +161,9 @@ class OnboardingFourState extends State<OnboardingFour> {
                         controller: _pageController,
                         itemCount: tournaments.length,
                         itemBuilder: (context, index) {
-                          double scale =
-                              (_currentPage - index).abs() < 0.5 ? 1 : 0.8;
+                          double scale = (_currentPage - index).abs() < 0.5
+                              ? 1
+                              : 0.8;
 
                           League league = tournaments[index];
 
@@ -194,10 +193,9 @@ class OnboardingFourState extends State<OnboardingFour> {
                           width: _currentPage.round() == index ? 12 : 8,
                           height: 4,
                           decoration: BoxDecoration(
-                            color:
-                                _currentPage.round() == index
-                                    ? Theme.of(context).colorScheme.onSurface
-                                    : Theme.of(context).colorScheme.onSecondary,
+                            color: _currentPage.round() == index
+                                ? Theme.of(context).colorScheme.onSurface
+                                : Theme.of(context).colorScheme.onSecondary,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -211,35 +209,34 @@ class OnboardingFourState extends State<OnboardingFour> {
             const SizedBox(height: 8),
 
             Expanded(
-              child:
-                  isLoading
-                      ? const Center(
-                        child: CircularProgressIndicator(),
-                      ) // ✅ Loading state
-                      : _teams.isEmpty
-                      ? const Center(
-                        child: Text("No teams available"),
-                      ) // ✅ Handle empty state
-                      : ListView.builder(
-                        padding: EdgeInsets.symmetric(horizontal: 8),
-                        itemCount: _teams.length,
-                        itemBuilder: (context, index) {
-                          Team team = _teams[index];
-                          return TeamTile(
-                            team: team,
-                            isFavorite: favoriteTeamIds.contains(team.id),
-                            onFavoriteToggle: toggleFavorite,
-                          );
-                        },
-                      ),
+              child: isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(),
+                    ) // ✅ Loading state
+                  : _teams.isEmpty
+                  ? const Center(
+                      child: Text("No teams available"),
+                    ) // ✅ Handle empty state
+                  : ListView.builder(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      itemCount: _teams.length,
+                      itemBuilder: (context, index) {
+                        Team team = _teams[index];
+                        return TeamTile(
+                          team: team,
+                          isFavorite: favoriteTeamIds.contains(team.id),
+                          onFavoriteToggle: toggleFavorite,
+                        );
+                      },
+                    ),
             ),
 
             Padding(
               padding: const EdgeInsets.all(20),
               child: CustomFilledButton(
                 text: 'Next',
-                onPressed:
-                    () => Navigator.pushReplacementNamed(context, "/main"),
+                onPressed: () =>
+                    Navigator.pushReplacementNamed(context, "/main"),
               ),
             ),
           ],

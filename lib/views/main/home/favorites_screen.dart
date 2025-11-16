@@ -2,16 +2,16 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:livescorex/utils/favorite_leagues.dart';
-import 'package:livescorex/utils/favorite_matches.dart';
-import 'package:livescorex/utils/favorite_teams.dart';
-import 'package:livescorex/utils/models/league.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/utils/models/team.dart';
-import 'package:livescorex/views/main/bottom_nav.dart';
-import 'package:livescorex/widgets/favorite_league.dart';
-import 'package:livescorex/widgets/favorite_match.dart';
-import 'package:livescorex/widgets/favorite_team.dart';
+import 'package:scorebuzz/utils/favorite_leagues.dart';
+import 'package:scorebuzz/utils/favorite_matches.dart';
+import 'package:scorebuzz/utils/favorite_teams.dart';
+import 'package:scorebuzz/utils/models/league.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/utils/models/team.dart';
+import 'package:scorebuzz/views/main/bottom_nav.dart';
+import 'package:scorebuzz/widgets/favorite_league.dart';
+import 'package:scorebuzz/widgets/favorite_match.dart';
+import 'package:scorebuzz/widgets/favorite_team.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -106,16 +106,15 @@ class FavoritesScreenState extends State<FavoritesScreen> {
           Match match = _savedMatches[index];
           return FavoriteMatch(
             match: match,
-            onRemove:
-                () async => {
-                  //Match match
-                  await deleteMatch(match.id), // Remove from storage
-                  setState(() {
-                    _savedMatches.removeWhere(
-                      (m) => m.id == match.id,
-                    ); // Remove from UI
-                  }),
-                },
+            onRemove: () async => {
+              //Match match
+              await deleteMatch(match.id), // Remove from storage
+              setState(() {
+                _savedMatches.removeWhere(
+                  (m) => m.id == match.id,
+                ); // Remove from UI
+              }),
+            },
           );
         },
       ),
@@ -148,13 +147,12 @@ class FavoritesScreenState extends State<FavoritesScreen> {
                 Team team = _savedTeams[index];
                 return FavoriteTeam(
                   team: team,
-                  onRemove:
-                      () async => {
-                        await deleteTeam(team.id),
-                        setState(() {
-                          _savedTeams.removeWhere((m) => m.id == team.id);
-                        }),
-                      },
+                  onRemove: () async => {
+                    await deleteTeam(team.id),
+                    setState(() {
+                      _savedTeams.removeWhere((m) => m.id == team.id);
+                    }),
+                  },
                 );
               },
             ),
@@ -190,15 +188,12 @@ class FavoritesScreenState extends State<FavoritesScreen> {
                 League league = _savedCompetitions[index];
                 return FavoriteLeague(
                   league: league,
-                  onRemove:
-                      () async => {
-                        await deleteLeague(league.id),
-                        setState(() {
-                          _savedCompetitions.removeWhere(
-                            (m) => m.id == league.id,
-                          );
-                        }),
-                      },
+                  onRemove: () async => {
+                    await deleteLeague(league.id),
+                    setState(() {
+                      _savedCompetitions.removeWhere((m) => m.id == league.id);
+                    }),
+                  },
                 );
               },
             ),

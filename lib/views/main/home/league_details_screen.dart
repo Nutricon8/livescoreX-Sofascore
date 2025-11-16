@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/views/main/home/tabs/standings_tab.dart';
-import 'package:livescorex/widgets/league_appbar.dart';
-import 'package:livescorex/utils/models/league.dart';
+import 'package:scorebuzz/views/main/home/tabs/standings_tab.dart';
+import 'package:scorebuzz/widgets/league_appbar.dart';
+import 'package:scorebuzz/utils/models/league.dart';
 
 class LeagueDetailsScreen extends StatefulWidget {
   final League league;

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/utils/models/league.dart';
+import 'package:scorebuzz/utils/models/league.dart';
 
 class LeagueAppbar extends StatelessWidget implements PreferredSizeWidget {
   final League league;
@@ -44,14 +44,17 @@ class LeagueAppbar extends StatelessWidget implements PreferredSizeWidget {
                             //size: 20,
                           );
                         },
-                        loadingBuilder: (
-                          BuildContext context,
-                          Widget child,
-                          ImageChunkEvent? loadingProgress,
-                        ) {
-                          if (loadingProgress == null) return child;
-                          return const Center(child: Icon(Icons.sports_soccer));
-                        },
+                        loadingBuilder:
+                            (
+                              BuildContext context,
+                              Widget child,
+                              ImageChunkEvent? loadingProgress,
+                            ) {
+                              if (loadingProgress == null) return child;
+                              return const Center(
+                                child: Icon(Icons.sports_soccer),
+                              );
+                            },
                       ),
                     ),
                     const SizedBox(height: 8),

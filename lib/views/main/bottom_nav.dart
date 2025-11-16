@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:livescorex/utils/ads/banner.dart';
-import 'package:livescorex/views/main/home/favorites_screen.dart';
-import 'package:livescorex/views/main/home/home_page.dart';
-import 'package:livescorex/views/main/home/live_page.dart';
-import 'package:livescorex/views/main/profile_screen.dart';
+import 'package:scorebuzz/utils/ads/banner.dart';
+import 'package:scorebuzz/views/main/home/favorites_screen.dart';
+import 'package:scorebuzz/views/main/home/home_page.dart';
+import 'package:scorebuzz/views/main/home/live_page.dart';
+import 'package:scorebuzz/views/main/profile_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class BottomNavScreen extends StatefulWidget {
@@ -72,12 +72,16 @@ class BottomNavScreenState extends State<BottomNavScreen> {
             return FadeTransition(
               opacity: animation,
               child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: Offset(1.0, 0.0),
-                  end: Offset.zero,
-                ).animate(
-                  CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-                ),
+                position:
+                    Tween<Offset>(
+                      begin: Offset(1.0, 0.0),
+                      end: Offset.zero,
+                    ).animate(
+                      CurvedAnimation(
+                        parent: animation,
+                        curve: Curves.easeInOut,
+                      ),
+                    ),
                 child: child,
               ),
             );
@@ -131,21 +135,20 @@ Future<bool> showExitConfirmationDialog(BuildContext context) async {
   return await showDialog(
         context: context,
         barrierDismissible: false,
-        builder:
-            (context) => AlertDialog(
-              title: Text("Exit App"),
-              content: Text("Are you sure you want to exit?"),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(false),
-                  child: Text("Cancel"),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(true),
-                  child: Text("Exit"),
-                ),
-              ],
+        builder: (context) => AlertDialog(
+          title: Text("Exit App"),
+          content: Text("Are you sure you want to exit?"),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text("Cancel"),
             ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text("Exit"),
+            ),
+          ],
+        ),
       ) ??
       false;
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/utils/ads/banner.dart';
-import 'package:livescorex/utils/theme_provider.dart';
+import 'package:scorebuzz/utils/ads/banner.dart';
+import 'package:scorebuzz/utils/theme_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -94,20 +94,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           trailing: AnimatedSwitcher(
                             duration: Duration(milliseconds: 300),
-                            transitionBuilder: (
-                              Widget child,
-                              Animation<double> animation,
-                            ) {
-                              return ScaleTransition(
-                                scale: animation,
-                                child: child,
-                              );
-                            },
+                            transitionBuilder:
+                                (Widget child, Animation<double> animation) {
+                                  return ScaleTransition(
+                                    scale: animation,
+                                    child: child,
+                                  );
+                                },
                             child: Switch(
                               key: ValueKey<bool>(_notificationsEnabled),
                               value: _notificationsEnabled,
-                              onChanged:
-                                  (value) => _setNotificationPreference(value),
+                              onChanged: (value) =>
+                                  _setNotificationPreference(value),
                             ),
                           ),
                         ),
@@ -153,15 +151,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           trailing: AnimatedSwitcher(
                             duration: Duration(milliseconds: 300),
-                            transitionBuilder: (
-                              Widget child,
-                              Animation<double> animation,
-                            ) {
-                              return ScaleTransition(
-                                scale: animation,
-                                child: child,
-                              );
-                            },
+                            transitionBuilder:
+                                (Widget child, Animation<double> animation) {
+                                  return ScaleTransition(
+                                    scale: animation,
+                                    child: child,
+                                  );
+                                },
                             child: Switch(
                               key: ValueKey(themeProvider.isDarkMode),
                               value: themeProvider.isDarkMode,

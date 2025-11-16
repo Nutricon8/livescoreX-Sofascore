@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:livescorex/utils/ads/interstitial.dart';
-import 'package:livescorex/utils/colors.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/views/main/home/match_details_screen.dart';
-import 'package:livescorex/widgets/custom_image.dart';
+import 'package:scorebuzz/utils/ads/interstitial.dart';
+import 'package:scorebuzz/utils/colors.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/views/main/home/match_details_screen.dart';
+import 'package:scorebuzz/widgets/custom_image.dart';
 
 class FixtureItem extends StatelessWidget {
   final Match match;

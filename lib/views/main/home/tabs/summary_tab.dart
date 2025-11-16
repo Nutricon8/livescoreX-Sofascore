@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:livescorex/utils/api_service.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/utils/models/match_event.dart';
+import 'package:scorebuzz/utils/api_service.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/utils/models/match_event.dart';
 
 class SummaryTab extends StatelessWidget {
   final Match liveMatch;
@@ -142,10 +142,9 @@ class SummaryEvent extends StatelessWidget {
         if (matchEvent.eventType == "Card")
           Icon(
             FontAwesomeIcons.solidSquare,
-            color:
-                matchEvent.eventDetail == "Yellow Card"
-                    ? Colors.yellow
-                    : Colors.red,
+            color: matchEvent.eventDetail == "Yellow Card"
+                ? Colors.yellow
+                : Colors.red,
             size: 14,
           )
         else if (matchEvent.eventType == "subst")
@@ -170,10 +169,9 @@ class SummaryEvent extends StatelessWidget {
         if (matchEvent.eventType == "Card")
           Icon(
             FontAwesomeIcons.solidSquare,
-            color:
-                matchEvent.eventDetail == "Yellow Card"
-                    ? Colors.yellow
-                    : Colors.red,
+            color: matchEvent.eventDetail == "Yellow Card"
+                ? Colors.yellow
+                : Colors.red,
             size: 14,
           )
         else if (matchEvent.eventType == "subst")

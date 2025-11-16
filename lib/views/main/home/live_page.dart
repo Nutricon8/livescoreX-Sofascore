@@ -1,17 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:livescorex/utils/ads/banner.dart';
-import 'package:livescorex/utils/ads/rewarded.dart';
-import 'package:livescorex/utils/api_service.dart';
-import 'package:livescorex/utils/favorite_matches.dart';
-import 'package:livescorex/utils/json_leagues.dart';
-import 'package:livescorex/utils/models/league.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/utils/notification_manager.dart';
-import 'package:livescorex/widgets/custom_drawer.dart';
-import 'package:livescorex/widgets/league_card.dart';
-import 'package:livescorex/widgets/live_item.dart';
+import 'package:scorebuzz/utils/ads/banner.dart';
+import 'package:scorebuzz/utils/ads/rewarded.dart';
+import 'package:scorebuzz/utils/api_service.dart';
+import 'package:scorebuzz/utils/favorite_matches.dart';
+import 'package:scorebuzz/utils/json_leagues.dart';
+import 'package:scorebuzz/utils/models/league.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/utils/notification_manager.dart';
+import 'package:scorebuzz/widgets/custom_drawer.dart';
+import 'package:scorebuzz/widgets/league_card.dart';
+import 'package:scorebuzz/widgets/live_item.dart';
 
 class LivePage extends StatefulWidget {
   final Function(int) onItemTapped;
@@ -27,13 +27,6 @@ class LivePageState extends State<LivePage> with AutomaticKeepAliveClientMixin {
   List<int> favoriteMatchIds = [];
   late Timer _timer;
   final ValueNotifier<List<Match>> liveMatchesNotifier = ValueNotifier([]);
-  void _startAutoRefresh() {
-    _timer = Timer.periodic(Duration(minutes: 1), (timer) {
-      if (mounted) {
-        _fetchAndUpdateMatches(); // Call an async function
-      }
-    });
-  }
 
   Future<void> _fetchAndUpdateMatches() async {
     try {
@@ -46,10 +39,17 @@ class LivePageState extends State<LivePage> with AutomaticKeepAliveClientMixin {
     }
   }
 
+  void _startAutoRefresh() {
+    ApiService().startPolling(
+      key: 'live_matches',
+      interval: Duration(seconds: 15), // Match React's 15s interval
+      callback: _fetchAndUpdateMatches,
+    );
+  }
+
   @override
   void dispose() {
-    _timer.cancel();
-    liveMatchesNotifier.dispose();
+    ApiService().stopPolling('live_matches');
     super.dispose();
   }
 
@@ -79,10 +79,9 @@ class LivePageState extends State<LivePage> with AutomaticKeepAliveClientMixin {
 
   void updateLeagues() {
     setState(() {
-      leagues =
-          groupedMatches.keys
-              .map((leagueId) => groupedMatches[leagueId]!.first.league)
-              .toList();
+      leagues = groupedMatches.keys
+          .map((leagueId) => groupedMatches[leagueId]!.first.league)
+          .toList();
     });
   }
 
@@ -187,12 +186,9 @@ class LivePageState extends State<LivePage> with AutomaticKeepAliveClientMixin {
   Widget build(BuildContext context) {
     super.build(context); // Since we're using AutomaticKeepAliveClientMixin
 
-    var filteredMatches =
-        selectedLeague == null
-            ? groupedMatches.entries
-            : groupedMatches.entries.where(
-              (entry) => entry.key == selectedLeague,
-            );
+    var filteredMatches = selectedLeague == null
+        ? groupedMatches.entries
+        : groupedMatches.entries.where((entry) => entry.key == selectedLeague);
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -230,9 +226,8 @@ class LivePageState extends State<LivePage> with AutomaticKeepAliveClientMixin {
               child: Text(
                 "LIVE",
                 style: TextStyle(
-                  color:
-                      Colors
-                          .white, // Text color to contrast with the red background
+                  color: Colors
+                      .white, // Text color to contrast with the red background
                   fontWeight: FontWeight.bold,
                   fontSize: 12.0, // Adjust font size if needed
                 ),
@@ -254,46 +249,41 @@ class LivePageState extends State<LivePage> with AutomaticKeepAliveClientMixin {
         ],
       ),
       drawer: CustomDrawer(onItemTapped: widget.onItemTapped),
-      body:
-          isLoading
-              ? Center(child: CircularProgressIndicator())
-              : CustomScrollView(
-                physics: AlwaysScrollableScrollPhysics(),
-                slivers:
-                    filteredMatches.isEmpty
-                        ? [
-                          SliverFillRemaining(
-                            child: Center(child: Text("No matches available")),
-                          ),
-                        ]
-                        : [
-                          SliverList(
-                            delegate: SliverChildBuilderDelegate((
-                              context,
-                              index,
-                            ) {
-                              var entry = filteredMatches.elementAt(index);
+      body: isLoading
+          ? Center(child: CircularProgressIndicator())
+          : CustomScrollView(
+              physics: AlwaysScrollableScrollPhysics(),
+              slivers: filteredMatches.isEmpty
+                  ? [
+                      SliverFillRemaining(
+                        child: Center(child: Text("No matches available")),
+                      ),
+                    ]
+                  : [
+                      SliverList(
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          var entry = filteredMatches.elementAt(index);
 
-                              final adIndex = index ~/ 6;
-                              if (index > 0 && index % 6 == 0) {
-                                return BannerAdWidget();
-                              }
-                              final matchIndex = index - adIndex;
-                              if (matchIndex >= groupedMatches.length) {
-                                return SizedBox.shrink();
-                              }
+                          final adIndex = index ~/ 6;
+                          if (index > 0 && index % 6 == 0) {
+                            return BannerAdWidget();
+                          }
+                          final matchIndex = index - adIndex;
+                          if (matchIndex >= groupedMatches.length) {
+                            return SizedBox.shrink();
+                          }
 
-                              return _buildMatchesTab(
-                                context,
-                                entry.value,
-                                favoriteMatchIds,
-                                toggleFavorite,
-                                rewardedAdHelper,
-                              );
-                            }, childCount: filteredMatches.length),
-                          ),
-                        ],
-              ),
+                          return _buildMatchesTab(
+                            context,
+                            entry.value,
+                            favoriteMatchIds,
+                            toggleFavorite,
+                            rewardedAdHelper,
+                          );
+                        }, childCount: filteredMatches.length),
+                      ),
+                    ],
+            ),
     );
   }
 }

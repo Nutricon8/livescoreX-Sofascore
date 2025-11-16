@@ -1,5 +1,5 @@
-import 'package:livescorex/utils/models/league.dart';
-import 'package:livescorex/utils/models/team.dart';
+import 'package:scorebuzz/utils/models/league.dart';
+import 'package:scorebuzz/utils/models/team.dart';
 
 class Match {
   final League league;
@@ -10,7 +10,8 @@ class Match {
   double? awayScore;
   final String date;
   final int? elapsed;
-  final String short;
+  final String status;
+  final String statusDescription;
   final String? halftimeScore;
   final int? extra; // Extra can be null
 
@@ -23,7 +24,8 @@ class Match {
     this.awayScore,
     required this.date,
     this.elapsed,
-    required this.short,
+    required this.status,
+    required this.statusDescription,
     this.halftimeScore,
     this.extra,
   });

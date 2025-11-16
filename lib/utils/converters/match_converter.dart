@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'package:livescorex/utils/models/league.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/utils/models/team.dart';
+import 'package:scorebuzz/utils/models/league.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/utils/models/team.dart';
 
 class MatchConverter {
   // Convert a list of Match objects to JSON String
@@ -32,7 +32,8 @@ class MatchConverter {
               'awayScore': match.awayScore,
               'date': match.date,
               'elapsed': match.elapsed,
-              'short': match.short,
+              'status': match.status,
+              'statusDescription': match.statusDescription,
               'halftimeScore': match.halftimeScore,
               'extra': match.extra, // Include extra field
             },
@@ -68,7 +69,8 @@ class MatchConverter {
             awayScore: matchMap['awayScore'],
             date: matchMap['date'],
             elapsed: matchMap['elapsed'],
-            short: matchMap['short'],
+            status: matchMap['status'],
+            statusDescription: matchMap['statusDescription'],
             halftimeScore: matchMap['halftimeScore'],
             extra: matchMap['extra'], // Include extra field
           ),

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/utils/ads/rewarded.dart';
-import 'package:livescorex/utils/colors.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/views/main/home/live_match_details.dart';
-import 'package:livescorex/widgets/custom_image.dart';
+import 'package:scorebuzz/utils/ads/rewarded.dart';
+import 'package:scorebuzz/utils/colors.dart';
+import 'package:scorebuzz/utils/format_date_time.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/views/main/home/live_match_details.dart';
+import 'package:scorebuzz/widgets/custom_image.dart';
 
 class LiveItem extends StatelessWidget {
   final Match match;
@@ -57,11 +58,13 @@ class LiveItem extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  (match.short == "1H" || match.short == "2H")
-                      ? (match.elapsed != null
-                          ? "${match.elapsed}${match.extra != null ? "+${match.extra}’" : "’"}"
-                          : match.short)
-                      : match.short,
+                  match.statusDescription == "Fulltime"
+                      ? "FT"
+                      : match.statusDescription == "Halftime"
+                      ? "HT"
+                      : match.statusDescription == "Started"
+                      ? formatTime(match.date)
+                      : match.elapsed?.toString() ?? '',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 12.0,

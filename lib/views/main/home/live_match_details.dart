@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/views/main/home/tabs/standings_tab.dart';
-import 'package:livescorex/views/main/home/tabs/lineup_tab.dart';
-import 'package:livescorex/views/main/home/tabs/statistics_tab.dart';
-import 'package:livescorex/views/main/home/tabs/summary_tab.dart';
-import 'package:livescorex/widgets/live_appbar.dart';
-import 'package:livescorex/utils/models/match.dart';
+import 'package:scorebuzz/views/main/home/tabs/standings_tab.dart';
+import 'package:scorebuzz/views/main/home/tabs/lineup_tab.dart';
+import 'package:scorebuzz/views/main/home/tabs/statistics_tab.dart';
+import 'package:scorebuzz/views/main/home/tabs/summary_tab.dart';
+import 'package:scorebuzz/widgets/live_appbar.dart';
+import 'package:scorebuzz/utils/models/match.dart';
 
 class LiveMatchDetails extends StatelessWidget {
   final Match match;

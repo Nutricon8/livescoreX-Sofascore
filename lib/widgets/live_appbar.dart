@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/utils/colors.dart';
-import 'package:livescorex/utils/format_date_time.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/widgets/custom_image.dart';
+import 'package:scorebuzz/utils/colors.dart';
+import 'package:scorebuzz/utils/format_date_time.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/widgets/custom_image.dart';
 
 class LiveAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Match match;
@@ -40,13 +40,15 @@ class LiveAppBar extends StatelessWidget implements PreferredSizeWidget {
         Padding(
           padding: EdgeInsets.only(right: 16.0), // Adjust spacing as needed
           child: Text(
-            (match.short == "1H" || match.short == "2H")
-                ? (match.elapsed != null
-                    ? "${match.elapsed}${match.extra != null ? "+${match.extra}’" : "’"}"
-                    : match.short)
-                : match.short,
+            match.statusDescription == "Fulltime"
+                ? "FT"
+                : match.statusDescription == "Halftime"
+                ? "HT"
+                : match.statusDescription == "Started"
+                ? formatTime(match.date)
+                : match.elapsed?.toString() ?? '',
             style: TextStyle(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
               fontSize: 12.0,
               color: lightGreenColor,
             ),
@@ -98,7 +100,13 @@ class LiveAppBar extends StatelessWidget implements PreferredSizeWidget {
                       Text(
                         match.halftimeScore != null
                             ? 'HT ${match.halftimeScore!}'
-                            : match.short,
+                            : match.statusDescription == "Fulltime"
+                            ? "FT"
+                            : match.statusDescription == "Halftime"
+                            ? "HT"
+                            : match.statusDescription == "Started"
+                            ? formatTime(match.date)
+                            : match.elapsed?.toString() ?? '',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w400,

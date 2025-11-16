@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:livescorex/utils/ads/banner.dart';
-import 'package:livescorex/utils/ads/interstitial.dart';
-import 'package:livescorex/utils/ads/rewarded.dart';
-import 'package:livescorex/utils/api_service.dart';
-import 'package:livescorex/utils/favorite_matches.dart';
-import 'package:livescorex/utils/json_leagues.dart';
-import 'package:livescorex/utils/models/league.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/widgets/custom_drawer.dart';
-import 'package:livescorex/widgets/fixture_item.dart';
-import 'package:livescorex/widgets/league_card.dart';
-import 'package:livescorex/widgets/live_item.dart';
+import 'package:scorebuzz/utils/ads/banner.dart';
+import 'package:scorebuzz/utils/ads/interstitial.dart';
+import 'package:scorebuzz/utils/ads/rewarded.dart';
+import 'package:scorebuzz/utils/api_service.dart';
+import 'package:scorebuzz/utils/favorite_matches.dart';
+import 'package:scorebuzz/utils/json_leagues.dart';
+import 'package:scorebuzz/utils/models/league.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/widgets/custom_drawer.dart';
+import 'package:scorebuzz/widgets/fixture_item.dart';
+import 'package:scorebuzz/widgets/league_card.dart';
+import 'package:scorebuzz/widgets/live_item.dart';
 import '../../../widgets/DateScrollWidget.dart';
 
 class HomePage extends StatefulWidget {
@@ -79,10 +79,9 @@ class HomePageState extends State<HomePage> with AutomaticKeepAliveClientMixin {
 
   void updateLeagues() {
     setState(() {
-      leagues =
-          groupedMatches.keys
-              .map((leagueId) => groupedMatches[leagueId]!.first.league)
-              .toList();
+      leagues = groupedMatches.keys
+          .map((leagueId) => groupedMatches[leagueId]!.first.league)
+          .toList();
     });
   }
 
@@ -97,8 +96,9 @@ class HomePageState extends State<HomePage> with AutomaticKeepAliveClientMixin {
       isLoading = true;
     });
     try {
-      List<Match> matches =
-          (await ApiService().getDateFixtures(selectedDate)).cast<Match>();
+      List<Match> matches = (await ApiService().getDateFixtures(
+        selectedDate,
+      )).cast<Match>();
       groupMatchesByLeague(matches);
     } catch (e) {
       setState(() {
@@ -169,12 +169,9 @@ class HomePageState extends State<HomePage> with AutomaticKeepAliveClientMixin {
   Widget build(BuildContext context) {
     super.build(context);
 
-    var filteredMatches =
-        selectedLeague == null
-            ? groupedMatches.entries
-            : groupedMatches.entries.where(
-              (entry) => entry.key == selectedLeague,
-            );
+    var filteredMatches = selectedLeague == null
+        ? groupedMatches.entries
+        : groupedMatches.entries.where((entry) => entry.key == selectedLeague);
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -227,52 +224,48 @@ class HomePageState extends State<HomePage> with AutomaticKeepAliveClientMixin {
         ),
       ),
       drawer: CustomDrawer(onItemTapped: widget.onItemTapped),
-      body:
-          isLoading
-              ? Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
-                onRefresh: fetchMatches,
-                child: CustomScrollView(
-                  physics: AlwaysScrollableScrollPhysics(),
-                  slivers:
-                      filteredMatches.isEmpty
-                          ? [
-                            SliverFillRemaining(
-                              child: Center(
-                                child: Text("No matches available"),
-                              ),
-                            ),
-                          ]
-                          : [
-                            SliverList(
-                              delegate: SliverChildBuilderDelegate((
-                                context,
-                                index,
-                              ) {
-                                var entry = filteredMatches.elementAt(index);
+      body: isLoading
+          ? Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: fetchMatches,
+              child: CustomScrollView(
+                physics: AlwaysScrollableScrollPhysics(),
+                slivers: filteredMatches.isEmpty
+                    ? [
+                        SliverFillRemaining(
+                          child: Center(child: Text("No matches available")),
+                        ),
+                      ]
+                    : [
+                        SliverList(
+                          delegate: SliverChildBuilderDelegate((
+                            context,
+                            index,
+                          ) {
+                            var entry = filteredMatches.elementAt(index);
 
-                                final adIndex = index ~/ 6;
-                                if (index > 0 && index % 6 == 0) {
-                                  return BannerAdWidget();
-                                }
-                                final matchIndex = index - adIndex;
-                                if (matchIndex >= groupedMatches.length) {
-                                  return SizedBox.shrink();
-                                }
+                            final adIndex = index ~/ 6;
+                            if (index > 0 && index % 6 == 0) {
+                              return BannerAdWidget();
+                            }
+                            final matchIndex = index - adIndex;
+                            if (matchIndex >= groupedMatches.length) {
+                              return SizedBox.shrink();
+                            }
 
-                                return _buildMatchesTab(
-                                  context,
-                                  entry.value,
-                                  favoriteMatchIds,
-                                  toggleFavorite,
-                                  adHelper,
-                                  rewardedAdHelper,
-                                );
-                              }, childCount: filteredMatches.length),
-                            ),
-                          ],
-                ),
+                            return _buildMatchesTab(
+                              context,
+                              entry.value,
+                              favoriteMatchIds,
+                              toggleFavorite,
+                              adHelper,
+                              rewardedAdHelper,
+                            );
+                          }, childCount: filteredMatches.length),
+                        ),
+                      ],
               ),
+            ),
     );
   }
 }
@@ -303,21 +296,19 @@ Widget _buildMatchesTab(
           itemBuilder: (context, index) {
             Match match = matches[index];
 
-            if (["LIVE", "HT", "2H"].contains(match.short)) {
-              return LiveItem(
-                match: match,
-                isFavorite: favoriteMatchIds.contains(matches[index].id),
-                onFavoriteToggle: toggleFavorite,
-                rewardedAdHelper: rewardedAdHelper,
-              );
-            } else {
-              return FixtureItem(
-                match: match,
-                isFavorite: favoriteMatchIds.contains(matches[index].id),
-                onFavoriteToggle: toggleFavorite,
-                adHelper: adHelper,
-              );
-            }
+            return match.status == "inprogress"
+                ? LiveItem(
+                    match: match,
+                    isFavorite: favoriteMatchIds.contains(matches[index].id),
+                    onFavoriteToggle: toggleFavorite,
+                    rewardedAdHelper: rewardedAdHelper,
+                  )
+                : FixtureItem(
+                    match: match,
+                    isFavorite: favoriteMatchIds.contains(matches[index].id),
+                    onFavoriteToggle: toggleFavorite,
+                    adHelper: adHelper,
+                  );
           },
         ),
       ],

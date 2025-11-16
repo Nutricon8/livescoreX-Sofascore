@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/views/main/home/match_details_screen.dart';
-import 'package:livescorex/widgets/custom_image.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/views/main/home/match_details_screen.dart';
+import 'package:scorebuzz/widgets/custom_image.dart';
 
 class MatchCard extends StatelessWidget {
   final Match match;

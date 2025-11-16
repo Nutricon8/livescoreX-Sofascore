@@ -7,23 +7,23 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:livescorex/firebase_options.dart';
-import 'package:livescorex/utils/ads/app_open.dart';
-import 'package:livescorex/utils/api_service.dart';
-import 'package:livescorex/utils/colors.dart';
-import 'package:livescorex/utils/models/league.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/utils/models/team.dart';
-import 'package:livescorex/utils/notification_manager.dart';
-import 'package:livescorex/utils/theme_provider.dart';
-import 'package:livescorex/views/main/bottom_nav.dart';
-import 'package:livescorex/views/main/home/live_match_details.dart';
-import 'package:livescorex/views/main/settings_screen.dart';
-import 'package:livescorex/views/onboarding/onboarding_four.dart';
-import 'package:livescorex/views/onboarding/onboarding_one.dart';
-import 'package:livescorex/views/onboarding/onboarding_three.dart';
-import 'package:livescorex/views/onboarding/sign_in_screen.dart';
-import 'package:livescorex/views/onboarding/sign_up_screen.dart';
+import 'package:scorebuzz/firebase_options.dart';
+import 'package:scorebuzz/utils/ads/app_open.dart';
+import 'package:scorebuzz/utils/api_service.dart';
+import 'package:scorebuzz/utils/colors.dart';
+import 'package:scorebuzz/utils/models/league.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/utils/models/team.dart';
+import 'package:scorebuzz/utils/notification_manager.dart';
+import 'package:scorebuzz/utils/theme_provider.dart';
+import 'package:scorebuzz/views/main/bottom_nav.dart';
+import 'package:scorebuzz/views/main/home/live_match_details.dart';
+import 'package:scorebuzz/views/main/settings_screen.dart';
+import 'package:scorebuzz/views/onboarding/onboarding_four.dart';
+import 'package:scorebuzz/views/onboarding/onboarding_one.dart';
+import 'package:scorebuzz/views/onboarding/onboarding_three.dart';
+import 'package:scorebuzz/views/onboarding/sign_in_screen.dart';
+import 'package:scorebuzz/views/onboarding/sign_up_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -192,7 +192,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               awayScore: matchMap['awayScore'],
               date: matchMap['date'],
               elapsed: matchMap['elapsed'],
-              short: matchMap['short'],
+              status: matchMap['status'],
+              statusDescription: matchMap['statusDescription'],
               halftimeScore: matchMap['halftimeScore'],
               extra: matchMap['extra'], // Include extra field
             );
@@ -235,10 +236,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'LivescoreX',
-      themeMode:
-          Provider.of<ThemeProvider>(context).isDarkMode
-              ? ThemeMode.dark
-              : ThemeMode.light,
+      themeMode: Provider.of<ThemeProvider>(context).isDarkMode
+          ? ThemeMode.dark
+          : ThemeMode.light,
       navigatorKey: MyApp.navigatorKey,
       // 👇 Apply SafeArea globally using the builder
       builder: (context, child) {
@@ -380,7 +380,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           iconTheme: IconThemeData(color: lightColorScheme.onSurface, size: 24),
         ),
 
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           color: lightColorScheme.surface,
           elevation: 2,
           shape: RoundedRectangleBorder(
@@ -535,7 +535,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           iconTheme: IconThemeData(color: darkColorScheme.onSurface),
         ),
 
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           color: darkColorScheme.onSecondary,
           elevation: 2,
           shape: RoundedRectangleBorder(
@@ -575,8 +575,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         ),
       ),
 
-      initialRoute:
-          widget.isFirstLaunch ? '/' : '/main', // Dynamic initial route
+      initialRoute: widget.isFirstLaunch
+          ? '/'
+          : '/main', // Dynamic initial route
 
       onGenerateRoute: (settings) {
         Widget page;

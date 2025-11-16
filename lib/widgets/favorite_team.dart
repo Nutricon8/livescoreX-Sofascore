@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/utils/colors.dart';
-import 'package:livescorex/utils/models/team.dart';
-import 'package:livescorex/widgets/custom_image.dart';
+import 'package:scorebuzz/utils/colors.dart';
+import 'package:scorebuzz/utils/models/team.dart';
+import 'package:scorebuzz/widgets/custom_image.dart';
 
 class FavoriteTeam extends StatelessWidget {
   final Team team;

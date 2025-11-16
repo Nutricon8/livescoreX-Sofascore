@@ -1,46 +1,109 @@
+import 'dart:async';
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
-import 'package:livescorex/utils/models/league.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/utils/models/match_event.dart';
-import 'package:livescorex/utils/models/match_statistics.dart';
-import 'package:livescorex/utils/models/player.dart';
-import 'package:livescorex/utils/models/standing.dart';
-import 'package:livescorex/utils/models/team.dart';
+import 'package:scorebuzz/utils/models/league.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/utils/models/match_event.dart';
+import 'package:scorebuzz/utils/models/match_statistics.dart';
+import 'package:scorebuzz/utils/models/player.dart';
+import 'package:scorebuzz/utils/models/standing.dart';
+import 'package:scorebuzz/utils/models/team.dart';
+
+class ApiResponse<T> {
+  final T? data;
+  final bool loading;
+  final String? error;
+
+  ApiResponse({this.data, this.loading = false, this.error});
+
+  ApiResponse<T> copyWith({T? data, bool? loading, String? error}) {
+    return ApiResponse<T>(
+      data: data ?? this.data,
+      loading: loading ?? this.loading,
+      error: error ?? this.error,
+    );
+  }
+}
 
 class ApiService {
-  static const String _baseUrl = "https://v3.football.api-sports.io";
-  static const String _apiKey = "9fcbc3799412e82de6dfe23d2b967f8b";
-  final int currentSeason = DateTime.now().year - 1;
-
+  static const String _baseUrl = "https://api.sofascore.com";
   final Dio _dio = Dio(
     BaseOptions(
       baseUrl: _baseUrl,
       headers: {
-        'X-RapidAPI-Key': _apiKey,
-        'X-RapidAPI-Host': 'v3.football.api-sports.io',
+        'User-Agent':
+            'Mozilla/5.0 (Android 14; Mobile; rv:109.0) Gecko/119.0 Firefox/119.0',
+        'Content-Type': 'application/json',
       },
     ),
   );
 
+  // Polling management
+  final Map<String, Timer> _pollingTimers = {};
+  final Map<String, Function> _pollingCallbacks = {};
+
+  ApiService() {
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          return handler.next(options);
+        },
+        onError: (error, handler) {
+          print('API Error: $error');
+          return handler.next(error);
+        },
+      ),
+    );
+  }
+
+  // ==================== POLLING MANAGEMENT ====================
+
+  void startPolling({
+    required String key,
+    required Duration interval,
+    required Future<void> Function() callback,
+  }) {
+    stopPolling(key);
+
+    final timer = Timer.periodic(interval, (timer) async {
+      try {
+        await callback();
+      } catch (e) {
+        print('Polling error for $key: $e');
+      }
+    });
+
+    _pollingTimers[key] = timer;
+  }
+
+  void stopPolling(String key) {
+    _pollingTimers[key]?.cancel();
+    _pollingTimers.remove(key);
+  }
+
+  void stopAllPolling() {
+    _pollingTimers.forEach((key, timer) {
+      timer.cancel();
+    });
+    _pollingTimers.clear();
+  }
+
+  // ==================== LEAGUES ====================
+
   Future<List<League>> getLeagues() async {
     try {
-      // Load JSON file
       String jsonString = await rootBundle.loadString('assets/leagues.json');
-
-      // Decode JSON
       final Map<String, dynamic> jsonData = json.decode(jsonString);
       List<dynamic> leaguesData = jsonData['leagues'];
 
-      // Map JSON data to League objects
       return leaguesData.map((league) {
         return League(
           id: league['id'],
           name: league['name'],
           image: league['logo'] ?? '',
-          country:
-              league['country'] ?? 'Unknown', // Adjust based on data structure
+          country: league['country'] ?? 'Unknown',
           countryFlag: league['countryFlag'] ?? '',
         );
       }).toList();
@@ -49,52 +112,75 @@ class ApiService {
     }
   }
 
-  // Fetch Premier League Teams
+  // ==================== TEAMS ====================
+
   Future<List<Team>> getPremierLeagueTeams() async {
     try {
+      final currentSeasonId = await _getCurrentSeasonId(
+        17,
+      ); // Premier League ID
       final response = await _dio.get(
-        '/teams',
-        queryParameters: {'league': 39, 'season': currentSeason},
+        '/mobile/v4/unique-tournament/17/season/$currentSeasonId/events',
       );
-      List<dynamic> teamsData = response.data['response'];
+      List<dynamic> eventsData = response.data['tournaments'][0]['events'];
 
-      return teamsData.map((team) {
-        return Team(
-          id: team['team']['id'],
-          name: team['team']['name'],
-          image: team['team']['logo'] ?? '',
+      Set<Team> teams = {};
+
+      for (var event in eventsData) {
+        var homeTeam = event['homeTeam'];
+        var awayTeam = event['awayTeam'];
+
+        teams.add(
+          Team(
+            id: homeTeam['id'],
+            name: homeTeam['name'],
+            image: _getTeamLogoUrl(homeTeam['id']),
+          ),
         );
-      }).toList();
+
+        teams.add(
+          Team(
+            id: awayTeam['id'],
+            name: awayTeam['name'],
+            image: _getTeamLogoUrl(awayTeam['id']),
+          ),
+        );
+      }
+
+      return teams.toList();
     } catch (e) {
       throw Exception("Error fetching Premier League teams: $e");
     }
   }
 
-  // Fetch Standings for a given league
+  // ==================== STANDINGS ====================
+
   Future<List<Standing>> getStandings(int leagueId) async {
     try {
-      final response = await _dio.get(
-        '/standings',
-        queryParameters: {
-          'league': leagueId.toString(),
-          'season': currentSeason,
-        },
+      final currentSeasonId = await _getCurrentSeasonId(leagueId);
+      final standingsResponse = await _dio.get(
+        '/mobile/v4/unique-tournament/$leagueId/season/$currentSeasonId/standings',
       );
-      List<dynamic> standingsData =
-          response.data['response'][0]['league']['standings'][0];
 
-      return standingsData.map((standing) {
+      List<dynamic> tableRows = standingsResponse.data['tableRows'];
+
+      return tableRows.map((row) {
+        var team = row['team'];
+        var totalFields = row['totalFields'];
+
         return Standing(
-          id: standing['team']['id'],
-          position: standing['rank'],
-          team: standing['team']['name'],
-          crest: standing['team']['logo'],
-          played: standing['all']['played'],
-          won: standing['all']['win'],
-          drawn: standing['all']['draw'],
-          lost: standing['all']['lose'],
-          goalDifference: standing['goalsDiff'],
-          points: standing['points'],
+          id: team['id'],
+          position: int.parse(row['position']),
+          team: team['name'],
+          crest: _getTeamLogoUrl(team['id']),
+          played: int.parse(totalFields['matchesTotal']),
+          won: int.parse(totalFields['winsTotal']),
+          drawn: int.parse(totalFields['drawsTotal']),
+          lost: int.parse(totalFields['lossesTotal']),
+          goalDifference: _parseGoalDifference(
+            totalFields['scoreDiffFormattedTotal'],
+          ),
+          points: int.parse(totalFields['pointsTotal']),
         );
       }).toList();
     } catch (e) {
@@ -102,113 +188,33 @@ class ApiService {
     }
   }
 
+  // ==================== MATCHES/FIXTURES ====================
+
   Future<List<Match>> getDateFixtures(String date) async {
     try {
-      // Fetch Fixtures
-      final fixturesResponse = await _dio.get(
-        '/fixtures',
-        queryParameters: {
-          'date': date,
-          'timezone': 'Africa/Addis_Ababa', // Fixed space issue
-        },
+      final formattedDate = _formatDateForApi(date);
+      final response = await _dio.get(
+        '/api/v1/sport/football/scheduled-events/$formattedDate',
       );
-      List<dynamic> matchesData = fixturesResponse.data['response'];
+      List<dynamic> eventsData = response.data['events'];
 
-      // Initialize Match list
-      List<Match> matches =
-          matchesData.map((match) {
-            League league = League(
-              id: match['league']['id'],
-              name: match['league']['name'],
-              image: match['league']['logo'],
-              country: match['league']['country'],
-              countryFlag: match['league']['flag'] ?? '',
-            );
+      List<Match> matches = eventsData.map((event) {
+        return _mapEventToMatch(event);
+      }).toList();
 
-            Team home = Team(
-              id: match['teams']['home']['id'],
-              name: match['teams']['home']['name'],
-              image: match['teams']['home']['logo'],
-            );
-            Team away = Team(
-              id: match['teams']['away']['id'],
-              name: match['teams']['away']['name'],
-              image: match['teams']['away']['logo'],
-            );
-
-            return Match(
-              league: league,
-              id: match['fixture']['id'],
-              home: home,
-              away: away,
-              date: match['fixture']['date'],
-              elapsed: match['fixture']['status']['elapsed'],
-              short: match['fixture']['status']['short'],
-              halftimeScore:
-                  (match['score']['halftime']['home'] == null &&
-                          match['score']['halftime']['away'] == null)
-                      ? null
-                      : '${match['score']['halftime']['home'] ?? ''}-${match['score']['halftime']['away'] ?? ''}',
-              extra: match['fixture']['status']['extra'],
-              homeScore: null, // Placeholder, we will update it with odds below
-              awayScore: null, // Placeholder, we will update it with odds below
-            );
-          }).toList();
-
-      // Fetch Odds
-      final oddsResponse = await _dio.get(
-        '/odds',
-        queryParameters: {'date': date, 'timezone': 'Africa/Addis_Ababa'},
-      );
-      List<dynamic> oddsData = oddsResponse.data['response'];
-
-      // Process odds and merge into matches
-      for (var odd in oddsData) {
-        var fixtureId = odd['fixture']['id'];
-        var bookmakers = odd['bookmakers'];
-
-        if (bookmakers.isEmpty) continue; // Skip if no bookmakers
-
-        Map<String, dynamic>? matchWinnerBet;
-
-        // Iterate over all bookmakers until we find a valid "Home/Away" bet
-        for (var bookmaker in bookmakers) {
-          var bets = bookmaker['bets'];
-
-          matchWinnerBet = bets.firstWhere(
-            (bet) => bet['name'] == 'Home/Away' || bet['id'] == 2,
-            orElse: () => null,
-          );
-
-          if (matchWinnerBet != null) break; // Stop searching if found
-        }
-
-        if (matchWinnerBet == null) continue; // Skip if no Match Winner odds
-
-        var values = matchWinnerBet['values'];
-        String homeOdd =
-            values.firstWhere(
-              (v) => v['value'] == 'Home',
-              orElse: () => {'odd': '-'},
-            )['odd'];
-        String awayOdd =
-            values.firstWhere(
-              (v) => v['value'] == 'Away',
-              orElse: () => {'odd': '-'},
-            )['odd'];
-
-        // Find the corresponding match and update its scores (homeScore and awayScore)
-        for (var match in matches) {
-          if (match.id == fixtureId) {
-            match.homeScore = double.tryParse(
-              homeOdd,
-            ); // Assign the homeOdd as homeScore
-            match.awayScore = double.tryParse(
-              awayOdd,
-            ); // Assign the awayOdd as awayScore
-            break;
+      // Fetch odds for each match
+      for (var match in matches) {
+        /*try {
+          final odds = await _getMatchOdds(match.id);
+          if (odds != null) {
+            match.homeScore = odds['home'];
+            match.awayScore = odds['away'];
           }
-        }
+        } catch (e) {
+          print("Error fetching odds for match ${match.id}: $e");
+        }*/
+        match.homeScore = 0.0;
+        match.awayScore = 0.0;
       }
 
       return matches;
@@ -219,240 +225,56 @@ class ApiService {
 
   Future<List<Match>> getLiveMatches() async {
     try {
-      final response = await _dio.get(
-        '/fixtures',
-        queryParameters: {'live': 'all', 'timezone': 'Africa/Addis_Ababa'},
-      );
-      List<dynamic> matchesData = response.data['response'];
+      final response = await _dio.get('/api/v1/sport/football/events/live');
+      List<dynamic> eventsData = response.data['events'];
 
-      return matchesData.map((match) {
-        League league = League(
-          id: match['league']['id'],
-          name: match['league']['name'],
-          image: match['league']['logo'],
-          country: match['league']['country'],
-          countryFlag: match['league']['flag'] ?? '',
-        );
-
-        Team home = Team(
-          id: match['teams']['home']['id'],
-          name: match['teams']['home']['name'],
-          image: match['teams']['home']['logo'],
-        );
-        Team away = Team(
-          id: match['teams']['away']['id'],
-          name: match['teams']['away']['name'],
-          image: match['teams']['away']['logo'],
-        );
-
-        return Match(
-          league: league,
-          id: match['fixture']['id'],
-          home: home,
-          away: away,
-
-          //homeScore: match['goals']['home'], // Can be null
-          //awayScore: match['goals']['away'], // Can be null
-          homeScore:
-              (match['goals']['home'] != null)
-                  ? match['goals']['home'].toDouble()
-                  : null, // Default to null if no score
-          awayScore:
-              (match['goals']['away'] != null)
-                  ? match['goals']['away'].toDouble()
-                  : null, // Default to null if no score
-          date: match['fixture']['date'],
-          elapsed: match['fixture']['status']['elapsed'], // Can be null
-          short: match['fixture']['status']['short'],
-          halftimeScore:
-              match['score']['halftime']['home'] != null &&
-                      match['score']['halftime']['away'] != null
-                  ? '${match['score']['halftime']['home']}-${match['score']['halftime']['away']}'
-                  : null, // Can be null if no halftime score
-          extra: match['fixture']['status']['extra'], // Can be null
-        );
+      return eventsData.map((event) {
+        return _mapEventToMatch(event);
       }).toList();
     } catch (e) {
       throw Exception("Error fetching live matches: $e");
     }
   }
 
-  Future<List<Match>> getHeadToHeadMatches(String headToHead) async {
+  Future<ApiResponse<List<Match>>> getLiveMatchesWithState() async {
     try {
-      final response = await _dio.get(
-        '/fixtures/headtohead',
-        queryParameters: {'h2h': headToHead, 'last': '6'},
-      );
+      final matches = await getLiveMatches();
+      return ApiResponse(data: matches);
+    } catch (e) {
+      return ApiResponse(error: e.toString());
+    }
+  }
 
-      List<dynamic> matchesData = response.data['response'];
+  // ==================== HEAD TO HEAD ====================
 
-      return matchesData.map((match) {
-        League league = League(
-          id: match['league']['id'],
-          name: match['league']['name'],
-          image: match['league']['logo'],
-          country: match['league']['country'],
-          countryFlag: match['league']['flag'] ?? '',
-        );
+  Future<List<Match>> getHeadToHeadMatches(int fixtureId) async {
+    try {
+      final response = await _dio.get('/mobile/v4/event/$fixtureId/head2head');
+      List<dynamic> tournaments = response.data['tournaments'];
 
-        Team home = Team(
-          id: match['teams']['home']['id'],
-          name: match['teams']['home']['name'],
-          image: match['teams']['home']['logo'],
-        );
-        Team away = Team(
-          id: match['teams']['away']['id'],
-          name: match['teams']['away']['name'],
-          image: match['teams']['away']['logo'],
-        );
+      List<Match> matches = [];
 
-        return Match(
-          league: league,
-          id: match['fixture']['id'],
-          home: home,
-          away: away,
+      for (var tournament in tournaments) {
+        for (var event in tournament['events']) {
+          matches.add(_mapEventToMatch(event));
+        }
+      }
 
-          //homeScore: match['goals']['home'], // Can be null
-          //awayScore: match['goals']['away'], // Can be null
-          homeScore:
-              (match['goals']['home'] != null)
-                  ? match['goals']['home'].toDouble()
-                  : null, // Default to null if no score
-          awayScore:
-              (match['goals']['away'] != null)
-                  ? match['goals']['away'].toDouble()
-                  : null, // Default to null if no score
-          date: match['fixture']['date'],
-          elapsed: match['fixture']['status']['elapsed'], // Can be null
-          short: match['fixture']['status']['short'],
-          halftimeScore:
-              match['score']['halftime']['home'] != null &&
-                      match['score']['halftime']['away'] != null
-                  ? '${match['score']['halftime']['home']}-${match['score']['halftime']['away']}'
-                  : null, // Can be null if no halftime score
-          extra: match['fixture']['status']['extra'], // Can be null
-        );
-      }).toList();
+      return matches.take(6).toList();
     } catch (e) {
       throw Exception("Error fetching head-to-head matches: $e");
     }
   }
 
-  /*Future<List<Player>> getLineups(int fixtureId) async {
-    try {
-      final response = await _dio.get(
-        '/fixtures/lineups',
-        queryParameters: {'fixture': fixtureId},
-      );
-
-      List<dynamic> lineupsData = response.data['response'];
-      List<Player> players = [];
-
-      // Predefined positions for two teams
-      final List<Offset> firstTeamPositions = [
-        // Red Team (Top Half)
-        Offset(0.5, 0.07),
-
-        Offset(0.1, 0.2),
-        Offset(0.4, 0.2),
-        Offset(0.6, 0.2),
-        Offset(0.9, 0.2),
-
-        Offset(0.2, 0.35),
-        Offset(0.4, 0.35),
-        Offset(0.6, 0.35),
-        Offset(0.8, 0.35),
-
-        Offset(0.4, 0.45),
-        Offset(0.6, 0.45),
-      ];
-
-      final List<Offset> secondTeamPositions = [
-        Offset(0.5, 0.95),
-        Offset(0.1, 0.8),
-        Offset(0.4, 0.8),
-        Offset(0.6, 0.8),
-        Offset(0.9, 0.8),
-        Offset(0.2, 0.65),
-        Offset(0.4, 0.65),
-        Offset(0.6, 0.65),
-        Offset(0.8, 0.65),
-        Offset(0.35, 0.55),
-
-        Offset(0.6, 0.55),
-      ];
-
-      int firstTeamIndex = 0, secondTeamIndex = 0;
-      Team? firstTeam, secondTeam;
-
-      for (var lineup in lineupsData) {
-        var teamData = lineup['team'];
-
-        // Create Team object
-        Team team = Team(
-          id: teamData['id'],
-          name: teamData['name'],
-          image: teamData['logo'],
-        );
-
-        // Identify the first and second team (without using team names)
-        if (firstTeam == null) {
-          firstTeam = team;
-        } else if (secondTeam == null && team.id != firstTeam.id) {
-          secondTeam = team;
-        }
-
-        for (var playerEntry in lineup['startXI']) {
-          var player = playerEntry['player'];
-
-          // Extract first letter of first name and full last name
-          String formattedName = player['name'];
-          List<String> nameParts = formattedName.split(" ");
-          if (nameParts.length > 1) {
-            formattedName = "${nameParts.first[0]}. ${nameParts.last}";
-          }
-
-          // Assign predefined position based on team
-          Offset gridOffset = Offset.zero;
-          if (team.id == firstTeam?.id &&
-              firstTeamIndex < firstTeamPositions.length) {
-            gridOffset = firstTeamPositions[firstTeamIndex++];
-          } else if (team.id == secondTeam?.id &&
-              secondTeamIndex < secondTeamPositions.length) {
-            gridOffset = secondTeamPositions[secondTeamIndex++];
-          }
-
-          players.add(
-            Player(
-              name: formattedName,
-              position: player['pos'],
-              shirtNumber: player['number'],
-              team: team, // Now correctly passing the Team object
-              grid: gridOffset,
-            ),
-          );
-        }
-      }
-
-      return players;
-    } catch (e) {
-      throw Exception("Error fetching lineups: $e");
-    }
-  }*/
+  // ==================== LINEUPS ====================
 
   Future<List<Player>> getLineups(int fixtureId) async {
     try {
-      final response = await _dio.get(
-        '/fixtures/lineups',
-        queryParameters: {'fixture': fixtureId},
-      );
-
-      List<dynamic> lineupsData = response.data['response'];
+      final response = await _dio.get('/mobile/v4/event/$fixtureId/lineups');
       List<Player> players = [];
 
       // Predefined positions for two teams
       final List<Offset> firstTeamPositions = [
-        // Red Team (Top Half)
         Offset(0.5, 0.07),
         Offset(0.1, 0.2),
         Offset(0.4, 0.2),
@@ -483,74 +305,65 @@ class ApiService {
       int firstTeamIndex = 0, secondTeamIndex = 0;
       Team? firstTeam, secondTeam;
 
-      for (var lineup in lineupsData) {
-        var teamData = lineup['team'];
+      // Process home team lineup
+      if (response.data['home'] != null) {
+        for (var playerData in response.data['home']) {
+          if (!playerData['substitute']) {
+            var player = playerData['player'];
+            var teamData = _extractTeamFromLineup(playerData, true);
 
-        // Create Team object
-        Team team = Team(
-          id: teamData['id'],
-          name: teamData['name'],
-          image: teamData['logo'],
-        );
+            Team team = Team(
+              id: teamData['id'],
+              name: teamData['name'],
+              image: _getTeamLogoUrl(teamData['id']),
+            );
 
-        // Identify the first and second team (without using team names)
-        if (firstTeam == null) {
-          firstTeam = team;
-        } else if (secondTeam == null && team.id != firstTeam.id) {
-          secondTeam = team;
+            if (firstTeam == null) firstTeam = team;
+
+            players.add(
+              _mapPlayerData(
+                playerData: playerData,
+                player: player,
+                team: team,
+                positions: firstTeamPositions,
+                index: firstTeamIndex,
+                isHome: true,
+              ),
+            );
+
+            firstTeamIndex++;
+          }
         }
+      }
 
-        for (var playerEntry in lineup['startXI']) {
-          var player = playerEntry['player'];
+      // Process away team lineup
+      if (response.data['away'] != null) {
+        for (var playerData in response.data['away']) {
+          if (!playerData['substitute']) {
+            var player = playerData['player'];
+            var teamData = _extractTeamFromLineup(playerData, false);
 
-          // Extract first letter of first name and full last name
-          String formattedName = player['name'];
-          List<String> nameParts = formattedName.split(" ");
-          if (nameParts.length > 1) {
-            formattedName = "${nameParts.first[0]}. ${nameParts.last}";
+            Team team = Team(
+              id: teamData['id'],
+              name: teamData['name'],
+              image: _getTeamLogoUrl(teamData['id']),
+            );
+
+            if (secondTeam == null) secondTeam = team;
+
+            players.add(
+              _mapPlayerData(
+                playerData: playerData,
+                player: player,
+                team: team,
+                positions: secondTeamPositions,
+                index: secondTeamIndex,
+                isHome: false,
+              ),
+            );
+
+            secondTeamIndex++;
           }
-
-          // Assign predefined position based on team
-          Offset gridOffset = Offset.zero;
-          if (team.id == firstTeam.id &&
-              firstTeamIndex < firstTeamPositions.length) {
-            gridOffset = firstTeamPositions[firstTeamIndex++];
-          } else if (team.id == secondTeam?.id &&
-              secondTeamIndex < secondTeamPositions.length) {
-            gridOffset = secondTeamPositions[secondTeamIndex++];
-          }
-
-          players.add(
-            Player(
-              name: formattedName,
-              position: player['pos'],
-              shirtNumber: player['number'],
-              team: team,
-              grid: gridOffset,
-            ),
-          );
-        }
-
-        // Add substitutes (without grid positions)
-        for (var subEntry in lineup['substitutes']) {
-          var player = subEntry['player'];
-
-          // Extract first letter of first name and full last name
-          String formattedName = player['name'];
-          List<String> nameParts = formattedName.split(" ");
-          if (nameParts.length > 1) {
-            formattedName = "${nameParts.first[0]}. ${nameParts.last}";
-          }
-
-          players.add(
-            Player(
-              name: formattedName,
-              position: player['pos'],
-              shirtNumber: player['number'],
-              team: team,
-              grid: Offset.zero, // No predefined position for substitutes
-            ),
-          );
         }
       }
 
@@ -560,38 +373,34 @@ class ApiService {
     }
   }
 
+  // ==================== STATISTICS ====================
+
   Future<List<MatchStatistics>> getMatchStatistics(int fixtureId) async {
     try {
-      final response = await _dio.get(
-        '/fixtures/statistics',
-        queryParameters: {'fixture': fixtureId},
-      );
+      final response = await _dio.get('/mobile/v4/event/$fixtureId/statistics');
 
-      if (response.data == null ||
-          response.data['response'] == null ||
-          response.data['response'].isEmpty) {
+      if (response.data == null || response.data['periods'] == null) {
         throw Exception("No statistics data found for fixture $fixtureId");
       }
 
-      List<dynamic> statisticsData = response.data['response'];
-
-      if (statisticsData.length < 2) {
-        throw Exception("Incomplete statistics data for fixture $fixtureId");
+      List<dynamic> periodsData = response.data['periods'];
+      if (periodsData.isEmpty) {
+        throw Exception("No statistics data found for fixture $fixtureId");
       }
 
-      Map<String, dynamic> homeTeamStats = statisticsData[0];
-      Map<String, dynamic> awayTeamStats = statisticsData[1];
-
+      List<dynamic> groups = periodsData[0]['groups'];
       List<MatchStatistics> matchStats = [];
 
-      for (int i = 0; i < homeTeamStats['statistics'].length; i++) {
-        matchStats.add(
-          MatchStatistics(
-            type: homeTeamStats['statistics'][i]['type'],
-            home: homeTeamStats['statistics'][i]['value'],
-            away: awayTeamStats['statistics'][i]['value'],
-          ),
-        );
+      for (var group in groups) {
+        for (var statItem in group['statisticsItems']) {
+          matchStats.add(
+            MatchStatistics(
+              type: statItem['name'],
+              home: statItem['homeValue'],
+              away: statItem['awayValue'],
+            ),
+          );
+        }
       }
 
       return matchStats;
@@ -600,28 +409,322 @@ class ApiService {
     }
   }
 
-  // Fetch Match Summary (Events)
+  // ==================== MATCH EVENTS/INCIDENTS ====================
+
   Future<List<MatchEvent>> getMatchSummary(int fixtureId) async {
     try {
-      final response = await _dio.get(
-        '/fixtures/events',
-        queryParameters: {'fixture': fixtureId},
-      );
-      List<dynamic> eventsData = response.data['response'];
+      final response = await _dio.get('/api/v1/event/$fixtureId/incidents');
+      List<dynamic> incidentsData = response.data['incidents'];
 
-      return eventsData.map((event) {
-        return MatchEvent(
-          time: event['time']['elapsed'].toString(),
-          teamId: event['team']['id'] ?? 0,
-          playerName: event['player'] != null ? event['player']['name'] : '',
-          eventType: event['type'] ?? 'Unknown',
-          eventDetail: event['detail'] ?? '',
-          assistPlayer:
-              event['assist'] != null ? event['assist']['name'] ?? '' : '',
-        );
-      }).toList();
+      return incidentsData
+          .where(
+            (incident) =>
+                incident['incidentType'] == 'goal' ||
+                incident['incidentType'] == 'card' ||
+                incident['incidentType'] == 'substitution',
+          )
+          .map((incident) {
+            return MatchEvent(
+              time: incident['time']?.toString() ?? '0',
+              teamId: incident['isHome'] == true
+                  ? _extractHomeTeamId(incident)
+                  : _extractAwayTeamId(incident),
+              playerName: incident['player'] != null
+                  ? incident['player']['name']
+                  : '',
+              eventType: _mapIncidentType(incident['incidentType']),
+              eventDetail: _getEventDetail(incident),
+              assistPlayer: incident['assist1'] != null
+                  ? incident['assist1']['name']
+                  : '',
+            );
+          })
+          .toList();
     } catch (e) {
       throw Exception("Error fetching match summary: $e");
     }
+  }
+
+  // ==================== MATCH DETAILS ====================
+
+  Future<Map<String, dynamic>?> getMatchDetails(int fixtureId) async {
+    try {
+      final response = await _dio.get('/mobile/v4/event/$fixtureId/details');
+      return response.data;
+    } catch (e) {
+      print("Error fetching match details: $e");
+      return null;
+    }
+  }
+
+  // ==================== HELPER METHODS ====================
+
+  Match _mapEventToMatch(Map<String, dynamic> event) {
+    League league = League(
+      id: event['tournament']['uniqueTournament']['id'],
+      name: event['tournament']['uniqueTournament']['name'],
+      image: _getTournamentLogoUrl(
+        event['tournament']['uniqueTournament']['id'],
+      ),
+      country: event['tournament']['category']['name'],
+      countryFlag: event['tournament']['category']['flag'] ?? '',
+    );
+
+    Team home = Team(
+      id: event['homeTeam']['id'],
+      name: event['homeTeam']['name'],
+      image: _getTeamLogoUrl(event['homeTeam']['id']),
+    );
+
+    Team away = Team(
+      id: event['awayTeam']['id'],
+      name: event['awayTeam']['name'],
+      image: _getTeamLogoUrl(event['awayTeam']['id']),
+    );
+
+    return Match(
+      league: league,
+      id: event['id'],
+      home: home,
+      away: away,
+      homeScore: event['homeScore']['current']?.toDouble(),
+      awayScore: event['awayScore']['current']?.toDouble(),
+      date: DateTime.fromMillisecondsSinceEpoch(
+        event['startTimestamp'] * 1000,
+      ).toIso8601String(),
+      elapsed: _calculateElapsedTime(
+        event['startTimestamp'],
+        event['time']?['currentPeriodStartTimestamp'],
+      ),
+      status:
+          event['status']['type'], //_getShortStatus(event['status']['type']),
+      statusDescription: event['status']['description'],
+      halftimeScore:
+          event['homeScore']['period1'] != null &&
+              event['awayScore']['period1'] != null
+          ? '${event['homeScore']['period1']}-${event['awayScore']['period1']}'
+          : null,
+      extra: event['status']['type'],
+    );
+  }
+
+  Player _mapPlayerData({
+    required Map<String, dynamic> playerData,
+    required Map<String, dynamic> player,
+    required Team team,
+    required List<Offset> positions,
+    required int index,
+    required bool isHome,
+  }) {
+    Offset gridOffset = index < positions.length
+        ? positions[index]
+        : Offset.zero;
+
+    return Player(
+      name: _formatPlayerName(player['name']),
+      position: playerData['positionName'] ?? player['position'] ?? '',
+      shirtNumber: _parseShirtNumber(
+        playerData['jerseyNumber'] ??
+            playerData['shirtNumber'] ??
+            player['number'] ??
+            player['shirtNumber'],
+      ),
+      team: team,
+      grid: gridOffset,
+    );
+  }
+
+  // Helper method to safely parse shirt number
+  int _parseShirtNumber(dynamic numberValue) {
+    if (numberValue == null) return 0;
+
+    try {
+      if (numberValue is int) return numberValue;
+      if (numberValue is String) {
+        return int.tryParse(numberValue) ?? 0;
+      }
+      return 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  Future<Map<String, double>?> _getMatchOdds(int fixtureId) async {
+    try {
+      final response = await _dio.get('/mobile/v4/event/$fixtureId/odds');
+      var oddsData = response.data;
+
+      var fullTimeOdds = oddsData['odds']?.firstWhere(
+        (odd) => odd['name'] == 'Full time',
+        orElse: () => null,
+      );
+
+      if (fullTimeOdds != null && fullTimeOdds['regular'] != null) {
+        var regularOdds = fullTimeOdds['regular'][0]['odds'];
+        var homeOdd = regularOdds.firstWhere(
+          (odd) => odd['choice'] == '1',
+          orElse: () => null,
+        );
+        var awayOdd = regularOdds.firstWhere(
+          (odd) => odd['choice'] == '2',
+          orElse: () => null,
+        );
+
+        return {
+          'home': double.tryParse(homeOdd?['decimalValue'] ?? '') ?? 0.0,
+          'away': double.tryParse(awayOdd?['decimalValue'] ?? '') ?? 0.0,
+        };
+      }
+    } catch (e) {
+      print("Error fetching odds: $e");
+    }
+    return null;
+  }
+
+  Future<int> _getCurrentSeasonId(int tournamentId) async {
+    try {
+      final response = await _dio.get(
+        '/mobile/v4/unique-tournament/$tournamentId/seasons',
+      );
+      final seasons = response.data['seasons'] as List;
+
+      // Find current/active season
+      final currentSeason = seasons.firstWhere(
+        (season) => season['active'] == true,
+        orElse: () => seasons.firstWhere(
+          (season) => season['year']?.contains('25/26') == true,
+          orElse: () => seasons.first,
+        ),
+      );
+
+      return currentSeason['id'];
+    } catch (e) {
+      // Fallback to known season IDs based on tournament
+      switch (tournamentId) {
+        case 17: // Premier League
+          return 76986;
+        case 155: // Argentine League
+          return 77826;
+        default:
+          return 76986;
+      }
+    }
+  }
+
+  // ==================== UTILITY METHODS ====================
+
+  String _formatDateForApi(String date) {
+    return date.replaceAll('/', '-');
+  }
+
+  String _getTeamLogoUrl(int teamId) {
+    return 'https://api.sofascore.com/api/v1/team/$teamId/image';
+  }
+
+  String _getTournamentLogoUrl(int tournamentId) {
+    return 'https://api.sofascore.com/api/v1/unique-tournament/$tournamentId/image';
+  }
+
+  int _parseGoalDifference(String diff) {
+    try {
+      return int.parse(diff.replaceAll('+', ''));
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  int? _calculateElapsedTime(
+    int startTimestamp,
+    int? currentPeriodStartTimestamp,
+  ) {
+    if (currentPeriodStartTimestamp == null) return null;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    return (now - currentPeriodStartTimestamp) ~/ 60;
+  }
+
+  String _getShortStatus(Map<String, dynamic> status) {
+    switch (status['code']) {
+      case 0:
+        return 'NS';
+      case 100:
+        return 'FT';
+      case 60:
+        return 'HT';
+      case 70:
+        return 'ET';
+      default:
+        return status['type'] == 'inprogress' ? 'LIVE' : 'NS';
+    }
+  }
+
+  String _formatPlayerName(String name) {
+    List<String> nameParts = name.split(" ");
+    if (nameParts.length > 1) {
+      return "${nameParts.first[0]}. ${nameParts.last}";
+    }
+    return name;
+  }
+
+  Map<String, dynamic> _extractTeamFromLineup(
+    Map<String, dynamic> playerData,
+    bool isHome,
+  ) {
+    return {
+      'id': playerData['teamId'] ?? (isHome ? 1 : 2),
+      'name': playerData['teamName'] ?? (isHome ? 'Home Team' : 'Away Team'),
+    };
+  }
+
+  int _extractHomeTeamId(Map<String, dynamic> incident) {
+    return incident['isHome'] == true ? 1 : 2;
+  }
+
+  int _extractAwayTeamId(Map<String, dynamic> incident) {
+    return incident['isHome'] == true ? 2 : 1;
+  }
+
+  String _mapIncidentType(String incidentType) {
+    switch (incidentType) {
+      case 'goal':
+        return 'Goal';
+      case 'card':
+        return 'Card';
+      case 'substitution':
+        return 'Substitution';
+      default:
+        return 'Unknown';
+    }
+  }
+
+  String _getEventDetail(Map<String, dynamic> incident) {
+    switch (incident['incidentType']) {
+      case 'goal':
+        return 'Goal';
+      case 'card':
+        return incident['reason'] ?? 'Foul';
+      case 'substitution':
+        return 'Substitution';
+      default:
+        return '';
+    }
+  }
+
+  // ==================== LEAGUE EXTRACTION (Like React) ====================
+
+  List<League> extractLeaguesFromMatches(List<Match> matches) {
+    final leagueMap = <int, League>{};
+
+    for (var match in matches) {
+      if (!leagueMap.containsKey(match.league.id)) {
+        leagueMap[match.league.id] = match.league;
+      }
+    }
+
+    return leagueMap.values.toList();
+  }
+
+  // Cleanup
+  void dispose() {
+    stopAllPolling();
   }
 }

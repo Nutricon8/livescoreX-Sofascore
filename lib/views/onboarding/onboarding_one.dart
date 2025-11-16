@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/widgets/custom_filled_button.dart';
-import 'package:livescorex/widgets/custom_outlined_button.dart';
+import 'package:scorebuzz/widgets/custom_filled_button.dart';
+import 'package:scorebuzz/widgets/custom_outlined_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class OnboardingOne extends StatelessWidget {

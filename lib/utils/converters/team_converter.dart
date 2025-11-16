@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:livescorex/utils/models/team.dart';
+import 'package:scorebuzz/utils/models/team.dart';
 
 class TeamConverter {
   static String encode(List<Team> teams) {

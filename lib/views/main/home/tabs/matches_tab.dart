@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/utils/ads/banner.dart';
-import 'package:livescorex/utils/api_service.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/widgets/match_card.dart';
+import 'package:scorebuzz/utils/ads/banner.dart';
+import 'package:scorebuzz/utils/api_service.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/widgets/match_card.dart';
 
 class MatchesTab extends StatefulWidget {
   final Match match;
@@ -28,7 +28,7 @@ class _MatchesTabState extends State<MatchesTab> {
   Future<void> fetchHeadToHeadMatches() async {
     try {
       List<Match> fetchedMatches = await ApiService().getHeadToHeadMatches(
-        '${widget.match.home.id}-${widget.match.away.id}',
+        widget.match.id,
       );
 
       setState(() {

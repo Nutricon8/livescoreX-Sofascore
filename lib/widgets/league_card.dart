@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:livescorex/utils/models/league.dart';
-import 'package:livescorex/views/main/home/league_details_screen.dart';
-import 'package:livescorex/widgets/custom_image.dart';
+import 'package:scorebuzz/utils/models/league.dart';
+import 'package:scorebuzz/views/main/home/league_details_screen.dart';
+import 'package:scorebuzz/widgets/custom_image.dart';
 
 class LeagueCard extends StatelessWidget {
   final League league;
@@ -35,9 +35,8 @@ class LeagueCard extends StatelessWidget {
             height: double.infinity,
             width: double.infinity,
             fit: BoxFit.fill,
-            placeholderBuilder:
-                (BuildContext context) =>
-                    const Center(child: Icon(Icons.sports_soccer, size: 24)),
+            placeholderBuilder: (BuildContext context) =>
+                const Center(child: Icon(Icons.sports_soccer, size: 24)),
             errorBuilder: (context, error, stackTrace) {
               return Icon(Icons.sports_soccer, size: 24); // Fallback icon
             },

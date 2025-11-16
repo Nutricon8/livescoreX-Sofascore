@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:livescorex/utils/constants.dart';
+import 'package:scorebuzz/utils/constants.dart';
 
 class BannerAdWidget extends StatefulWidget {
   @override
@@ -44,11 +44,11 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   Widget build(BuildContext context) {
     return _isBannerAdReady
         ? Container(
-          alignment: Alignment.center,
-          width: _bannerAd!.size.width.toDouble(),
-          height: _bannerAd!.size.height.toDouble(),
-          child: AdWidget(ad: _bannerAd!),
-        )
+            alignment: Alignment.center,
+            width: _bannerAd!.size.width.toDouble(),
+            height: _bannerAd!.size.height.toDouble(),
+            child: AdWidget(ad: _bannerAd!),
+          )
         : SizedBox.shrink(); // Hides the banner if it's not ready
   }
 

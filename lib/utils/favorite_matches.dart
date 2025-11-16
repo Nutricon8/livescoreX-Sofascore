@@ -1,6 +1,6 @@
-import 'package:livescorex/utils/converters/match_converter.dart';
+import 'package:scorebuzz/utils/converters/match_converter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:livescorex/utils/models/match.dart';
+import 'package:scorebuzz/utils/models/match.dart';
 
 Future<void> saveMatches(List<Match> matches) async {
   final SharedPreferences prefs = await SharedPreferences.getInstance();

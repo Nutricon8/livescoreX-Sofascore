@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:livescorex/utils/api_service.dart';
-import 'package:livescorex/utils/colors.dart';
-import 'package:livescorex/utils/models/match.dart';
-import 'package:livescorex/utils/models/player.dart';
-import 'package:livescorex/widgets/custom_image.dart';
+import 'package:scorebuzz/utils/api_service.dart';
+import 'package:scorebuzz/utils/colors.dart';
+import 'package:scorebuzz/utils/models/match.dart';
+import 'package:scorebuzz/utils/models/player.dart';
+import 'package:scorebuzz/widgets/custom_image.dart';
 
 class LineupTab extends StatefulWidget {
   final Match match;
@@ -48,14 +48,12 @@ class _LineupTabState extends State<LineupTab> {
   }
 
   Widget _buildField(List<Player> players) {
-    List<Player> homePlayers =
-        players
-            .where((player) => player.team.id == widget.match.home.id)
-            .toList();
-    List<Player> awayPlayers =
-        players
-            .where((player) => player.team.id == widget.match.away.id)
-            .toList();
+    List<Player> homePlayers = players
+        .where((player) => player.team.id == widget.match.home.id)
+        .toList();
+    List<Player> awayPlayers = players
+        .where((player) => player.team.id == widget.match.away.id)
+        .toList();
     return SingleChildScrollView(
       child: Column(
         children: [
@@ -94,10 +92,9 @@ class _LineupTabState extends State<LineupTab> {
               width: 24,
               height: 24,
               decoration: BoxDecoration(
-                color:
-                    player.team.id == widget.match.home.id
-                        ? redColor
-                        : blueColor,
+                color: player.team.id == widget.match.home.id
+                    ? redColor
+                    : blueColor,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -129,11 +126,10 @@ class _LineupTabState extends State<LineupTab> {
 class PitchPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final paint =
-        Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3;
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3;
 
     // Full pitch
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, 676), paint);
@@ -265,15 +261,13 @@ Widget _buildTeamSection(
   List<Player> players, {
   bool isSubstitute = false,
 }) {
-  List<Player> filteredPlayers =
-      players
-          .where(
-            (player) =>
-                isSubstitute
-                    ? player.grid == Offset.zero
-                    : player.grid != Offset.zero,
-          )
-          .toList();
+  List<Player> filteredPlayers = players
+      .where(
+        (player) => isSubstitute
+            ? player.grid == Offset.zero
+            : player.grid != Offset.zero,
+      )
+      .toList();
 
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,

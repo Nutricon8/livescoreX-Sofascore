@@ -1,10 +1,11 @@
-name: "livescorex"
-description: "Livescore mobile app"
+name: "scorebuzz"
+description: "Football and Sports Livescores and Predictions"
 publish_to: "none"
 version: 0.1.0
 
 environment:
-  sdk: ^3.7.0
+  sdk: ">=3.9.0 <4.0.0"
+  flutter: ">=3.35.0"
 
 dependencies:
   flutter:
@@ -37,11 +38,11 @@ dev_dependencies:
   launcher_name: ^1.0.2
   flutter_launcher_icons: ^0.14.3
 
-flutter_launcher_icons: #flutter pub run flutter_launcher_icons
+flutter_launcher_icons: # Run: flutter pub run flutter_launcher_icons
   android: true
   ios: true
-  image_path: "assets/logo4.jpg"  # Path to your icon image
-  adaptive_icon_foreground: "assets/logo4.jpg"  # For Android adaptive icons
+  image_path: "assets/logo4.jpg"
+  adaptive_icon_foreground: "assets/logo4.jpg"
   adaptive_icon_background: "#FFFFFF"
 
 launcher_name:
